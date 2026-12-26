@@ -144,6 +144,72 @@ if [[ "${ENABLE_GAMING}" == true ]]; then
     sudo sysctl --system >/dev/null
 fi
 
+write_noctalia_settings() {
+    local rel=".local/state/noctalia/settings.toml"
+    local dest="${HOME}/${rel}"
+    mkdir -p "$(dirname "${dest}")"
+
+    if [[ -e "${dest}" && ! -L "${dest}" ]]; then
+        if [[ "${backup_created}" == false ]]; then
+            mkdir -p "${BACKUP_DIR}"
+            backup_created=true
+        fi
+        mkdir -p "${BACKUP_DIR}/$(dirname "${rel}")"
+        cp -a "${dest}" "${BACKUP_DIR}/${rel}"
+        echo "    Backup: ${dest} -> ${BACKUP_DIR}/${rel}"
+    fi
+
+    rm -f "${dest}"
+    cat > "${dest}" <<EOF
+config_version = 20
+
+[dock]
+auto_hide = true
+auto_hide_reveal_delay_ms = 100
+enabled = true
+launcher_position = "start"
+reserve_space = false
+
+[lockscreen]
+fingerprint = false
+grace_period_seconds = 60
+
+[shell]
+telemetry_enabled = false
+
+[theme]
+builtin = "Nord"
+source = "builtin"
+
+    [theme.templates]
+    builtin_ids = [ "hyprland", "kitty" ]
+
+[wallpaper]
+directory = "${HOME}/Pictures/wallpapers/nord"
+enabled = true
+
+    [wallpaper.automation]
+    enabled = true
+    interval_seconds = 600
+    order = "random"
+    recursive = true
+EOF
+    echo "    Write:  ${dest}"
+}
+
+write_hypr_nvidia_env() {
+    local dest="${HOME}/.config/hypr/nvidia.lua"
+    mkdir -p "$(dirname "${dest}")"
+    cat > "${dest}" <<'EOF'
+-- Automatisch erzeugt durch setup.sh --gaming (RTX 3070 + Wayland)
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("GBM_BACKEND", "nvidia-drm")
+hl.env("NVD_BACKEND", "direct")
+EOF
+    echo "    Write:  ${dest}"
+}
+
 echo "==> Verlinke/kopiere Dotfiles nach ${HOME}"
 backup_created=false
 while IFS= read -r -d '' src; do
@@ -165,14 +231,43 @@ while IFS= read -r -d '' src; do
     echo "    Link:   ${dest} -> ${src}"
 done < <(find "${DOTFILES_DIR}" -type f -print0)
 
+write_noctalia_settings
+if [[ "${ENABLE_GAMING}" == true ]]; then
+    write_hypr_nvidia_env
+fi
+
 clone_nord_wallpapers
 
+configure_greetd() {
+    local cfg="/etc/greetd/config.toml"
+    local bak="/etc/greetd/config.toml.bak-arch-hyprland"
+
+    if [[ -f "${cfg}" && ! -f "${bak}" ]]; then
+        sudo cp "${cfg}" "${bak}"
+        echo "    Backup: ${cfg} -> ${bak}"
+    fi
+
+    echo "==> Konfiguriere greetd für noctalia-greeter"
+    sudo install -d -m 755 /etc/greetd
+    sudo tee "${cfg}" >/dev/null <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"
+EOF
+}
+
 echo "==> Aktiviere Systemd-Dienste"
+configure_greetd
+sudo systemctl enable greetd.service || true
 sudo systemctl enable --now NetworkManager.service || true
 systemctl --user daemon-reload || true
 systemctl --user enable pipewire.socket wireplumber.service || true
 if [[ "${ENABLE_GAMING}" == true ]]; then
     sudo systemctl enable --now ananicy-cpp.service || true
+    sudo systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service || true
     systemctl --user enable pipewire-pulse.socket || true
 fi
 
@@ -183,10 +278,18 @@ fi
 if [[ "${ENABLE_GAMING}" == true ]]; then
     echo ""
     echo "    Gaming-Nacharbeiten:"
-    echo "    1. Bootloader aktualisieren, damit linux-cachyos als Kernel auswählbar ist"
-    echo "       (z. B. grub-mkconfig -o /boot/grub/grub.cfg oder systemd-boot-Eintrag prüfen)."
-    echo "    2. Kernel-Parameter für NVIDIA prüfen: nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
-    echo "    3. In ~/.config/hypr/hyprland.lua den NVIDIA-Env-Block einkommentieren."
-    echo "    4. Danach neu starten."
+    if [[ -f /boot/grub/grub.cfg ]]; then
+        echo "    1. GRUB erkannt: Kernel-Parameter 'nvidia_drm.modeset=1 nvidia_drm.fbdev=1'"
+        echo "       in /etc/default/grub (GRUB_CMDLINE_LINUX_DEFAULT) prüfen und danach ausführen:"
+        echo "       sudo grub-mkconfig -o /boot/grub/grub.cfg"
+    elif [[ -d /boot/loader/entries ]]; then
+        echo "    1. systemd-boot erkannt: Eintrag für linux-cachyos in /boot/loader/entries/"
+        echo "       anlegen/prüfen und 'nvidia_drm.modeset=1 nvidia_drm.fbdev=1' in 'options' ergänzen."
+    else
+        echo "    1. Bootloader aktualisieren, damit linux-cachyos als Kernel auswählbar ist,"
+        echo "       und Kernel-Parameter 'nvidia_drm.modeset=1 nvidia_drm.fbdev=1' prüfen."
+    fi
+    echo "    2. ~/.config/hypr/nvidia.lua wurde bereits automatisch erstellt."
+    echo "    3. Danach neu starten und im Bootmenü 'linux-cachyos' wählen."
 fi
 echo "    Hinweis: Nach dem ersten Login ggf. Hyprland neu starten."

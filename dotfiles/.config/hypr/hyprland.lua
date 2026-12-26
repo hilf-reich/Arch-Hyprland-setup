@@ -66,11 +66,8 @@ end)
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
--- NVIDIA (RTX 3070) + Wayland — auf echter NVIDIA-Hardware einkommentieren:
--- hl.env("LIBVA_DRIVER_NAME", "nvidia")
--- hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
--- hl.env("GBM_BACKEND", "nvidia-drm")
--- hl.env("NVD_BACKEND", "direct")
+-- NVIDIA (RTX 3070) + Wayland — wird bei ./setup.sh --gaming automatisch erzeugt
+pcall(require, "nvidia")
 
 
 -----------------------
@@ -278,7 +275,7 @@ hl.device({
 ---- KEYBINDINGS ----
 ---------------------
 
-local mainMod = "ALT" -- Sets "Windows" key as main modifier
+local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))

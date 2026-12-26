@@ -19,6 +19,8 @@ waybar
 dunst
 noctalia
 noctalia-greeter
+brightnessctl
+playerctl
 
 # Terminal & Desktop-Apps
 kitty
