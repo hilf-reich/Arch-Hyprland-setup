@@ -1,0 +1,53 @@
+# Explizit installierte offizielle Arch-Pakete (Stand: VM-Snapshot)
+# Basis-Systempakete (base, linux, linux-firmware, sudo, openssh) werden
+# in der Regel schon bei der Grundinstallation gesetzt.
+
+# Hyprland & Wayland
+greetd
+hyprland
+hyprlauncher
+hyprpaper
+hyprpicker
+hyprpolkitagent
+hyprpwcenter
+hyprshutdown
+qt5-wayland
+qt6-wayland
+xdg-desktop-portal-gtk
+xdg-desktop-portal-hyprland
+waybar
+dunst
+noctalia
+noctalia-greeter
+
+# Terminal & Desktop-Apps
+kitty
+dolphin
+librewolf
+mpv
+
+# Audio
+pipewire
+wireplumber
+
+# Netzwerk
+networkmanager
+
+# CLI-Werkzeuge & Entwicklung
+base-devel
+7zip
+fastfetch
+fd
+fzf
+git
+imagemagick
+jq
+nano
+resvg
+tree
+vim
+zoxide
+
+# Schriften
+noto-fonts
+ttf-dejavu

@@ -1,0 +1,3 @@
+# Optionale Gaming-AUR-Pakete für ./setup.sh --gaming
+protonup-qt
+game-devices-udev

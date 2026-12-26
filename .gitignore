@@ -1,0 +1,4 @@
+# Temporäre Dateien / lokale Backups
+*.bak
+*.swp
+.DS_Store

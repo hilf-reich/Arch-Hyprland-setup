@@ -1,0 +1,3 @@
+# AUR-Pakete (werden über paru installiert; paru-bin selbst wird in setup.sh gebootstrapped)
+hyprsysteminfo
+snappy-switcher
